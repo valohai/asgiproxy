@@ -101,9 +101,10 @@ async def proxy_websocket(
 
         async with context.session.ws_connect(
             **context.config.get_upstream_websocket_options(scope=scope, client_ws=client_ws)
-        ) as upstream_ws:
-            await client_ws.accept(subprotocol=upstream_ws.protocol)
-            ctx = WebSocketProxyContext(client_ws=client_ws, upstream_ws=upstream_ws)
+        ) as ws:
+            upstream_ws = ws  # for the `finally` block below
+            await client_ws.accept(subprotocol=ws.protocol)
+            ctx = WebSocketProxyContext(client_ws=client_ws, upstream_ws=ws)
             await ctx.loop()
     finally:
         if upstream_ws:
