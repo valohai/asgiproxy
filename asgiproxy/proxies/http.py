@@ -71,12 +71,12 @@ async def convert_proxy_response_to_user_response(
         return StreamingResponse(
             content=read_stream_in_chunks(proxy_response.content),
             status_code=status_to_client,
-            headers=headers_to_client,  # type: ignore
+            headers=headers_to_client,
         )
     return Response(
         content=await proxy_response.read(),
         status_code=status_to_client,
-        headers=headers_to_client,  # type: ignore
+        headers=headers_to_client,
     )
 
 

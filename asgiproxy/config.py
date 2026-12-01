@@ -1,4 +1,4 @@
-from typing import Iterable, Optional, Union
+from typing import Iterable, Mapping, Optional
 from urllib.parse import urljoin
 
 import aiohttp
@@ -7,7 +7,9 @@ from starlette.requests import Request
 from starlette.types import Scope
 from starlette.websockets import WebSocket
 
-Headerlike = Union[dict, Headers]
+# Anything header-like that both Starlette responses and aiohttp requests accept,
+# e.g. `starlette.datastructures.Headers`, aiohttp's `CIMultiDictProxy` or a plain dict.
+Headerlike = Mapping[str, str]
 
 
 class ProxyConfig:
@@ -48,7 +50,7 @@ class ProxyConfig:
         """
         Process upstream HTTP headers before they're passed to the client.
         """
-        return proxy_response.headers  # type: ignore
+        return proxy_response.headers
 
     def get_upstream_http_options(self, *, scope: Scope, client_request: Request, data) -> dict:
         """
@@ -77,18 +79,19 @@ class ProxyConfig:
         )
 
 
-class BaseURLProxyConfigMixin:
+class BaseURLProxyConfigMixin(ProxyConfig):
     upstream_base_url: str
     rewrite_host_header: Optional[str] = None
 
-    def get_upstream_url(self, scope: Scope) -> str:
+    def get_upstream_url(self, *, scope: Scope) -> str:
         return urljoin(self.upstream_base_url, scope["path"])
 
-    def process_client_headers(self, *, scope: Scope, headers: Headerlike) -> Headerlike:
+    def process_client_headers(self, *, scope: Scope, headers: Headers) -> Headerlike:
         """
         Process client HTTP headers before they're passed upstream.
         """
         if self.rewrite_host_header:
-            headers = headers.mutablecopy()  # type: ignore
-            headers["host"] = self.rewrite_host_header
-        return super().process_client_headers(scope=scope, headers=headers)  # type: ignore
+            mutable_headers = headers.mutablecopy()
+            mutable_headers["host"] = self.rewrite_host_header
+            headers = mutable_headers
+        return super().process_client_headers(scope=scope, headers=headers)
