@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import asyncio
 import logging
 import uuid
@@ -23,7 +25,7 @@ class WebSocketProxyContext:
         *,
         id: Optional[str] = None,
         client_ws: WebSocket,
-        upstream_ws: ClientWebSocketResponse,
+        upstream_ws: ClientWebSocketResponse[bool],
     ) -> None:
         self.id = str(id or uuid.uuid4())
         self.client_ws = client_ws
@@ -95,7 +97,7 @@ async def proxy_websocket(
     *, context: ProxyContext, scope: Scope, receive: Receive, send: Send
 ) -> None:
     client_ws: Optional[WebSocket] = None
-    upstream_ws: Optional[ClientWebSocketResponse] = None
+    upstream_ws: Optional[ClientWebSocketResponse[bool]] = None
     try:
         client_ws = WebSocket(scope=scope, receive=receive, send=send)
 
